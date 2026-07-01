@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pendaftaran & Rekap Data Pasien</title>
+    <!-- Menggunakan library SheetJS untuk ekspor ke Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        h2, h3 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 8px;
+        }
+        .card {
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        input[type="text"], input[type="number"], input[type="date"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .radio-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 5px;
+        }
+        .radio-group label {
+            font-weight: normal;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .btn-excel {
+            background-color: #27ae60;
+            margin-bottom: 15px;
+        }
+        .btn-excel:hover {
+            background-color: #219653;
+        }
+        .table-responsive {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: white;
+        }
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            color: #2c3e50;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- FORM INPUT PASIEN -->
+    <div class="card">
+        <h2>Formulir Pendaftaran Pasien</h2>
+        <form id="patientForm">
+            
+            <h3>Data Pribadi</h3>
+            
+            <div class="form-group">
+                <label for="namaLengkap">Nama Lengkap</label>
+                <input type="text" id="namaLengkap" required placeholder="Masukkan nama lengkap">
+            </div>
+            
+            <div class="form-group">
+                <label for="umur">Umur (Tahun)</label>
+                <input type="number" id="umur" required placeholder="Contoh: 25" min="0">
+            </div>
+            
+            <div class="form-group">
+                <label>Jenis Kelamin</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="jenisKelamin" value="Laki-laki" required> Laki-laki</label>
+                    <label><input type="radio" name="jenisKelamin" value="Perempuan"> Perempuan</label>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="nomorHP">Nomor HP</label>
+                <input type="text" id="nomorHP" required placeholder="Contoh: 081234567xxx">
+            </div>
+            
+            <div class="form-group">
+                <label for="alamat">Alamat</label>
+                <textarea id="alamat" rows="3" required placeholder="Masukkan alamat lengkap"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Status Pasien</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="statusPasien" value="Pasien Baru" required> Pasien Baru</label>
+                    <label><input type="radio" name="statusPasien" value="Pasien Lama"> Pasien Lama</label>
+                </div>
+            </div>
+
+            <br>
+            <h3>Informasi Kunjungan</h3>
+            
+            <div class="form-group">
+                <label>Mode Pembayaran</label>
+                <div class="radio-group" style="flex-wrap: wrap;">
+                    <label><input type="radio" name="modePembayaran" value="Tunai" required onclick="toggleLainnya(false)"> Tunai</label>
+                    <label><input type="radio" name="modePembayaran" value="BPJS" onclick="toggleLainnya(false)"> BPJS</label>
+                    <label><input type="radio" name="modePembayaran" value="Asuransi" onclick="toggleLainnya(false)"> Asuransi</label>
+                    <label><input type="radio" name="modePembayaran" value="Lainnya" id="pembayaranLainnya" onclick="toggleLainnya(true)"> Lainnya:</label>
+                    <input type="text" id="modePembayaranLainnyaTeks" placeholder="Sebutkan..." style="width: 200px; display: none; padding: 5px;">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="tujuanKunjungan">Tujuan Kunjungan</label>
+                <input type="text" id="tujuanKunjungan" required placeholder="Contoh: Poli Gigi, Cek Darah, dll.">
+            </div>
+            
+            <div class="form-group">
+                <label for="tanggalKunjungan">Tanggal Kunjungan</label>
+                <input type="date" id="tanggalKunjungan" required>
+            </div>
+
+            <button type="submit" class="btn">Simpan Data Pasien</button>
+        </form>
+    </div>
+
+    <!-- REKAP DATA PASIEN -->
+    <div class="card">
+        <h2>Rekapitulasi Data Pasien</h2>
+        <button class="btn btn-excel" onclick="unduhExcel()">Data Unduh ke Excel (.xlsx)</button>
+        
+        <div class="table-responsive">
+            <table id="rekapTabel">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama Lengkap</th>
+                        <th>Umur</th>
+                        <th>Jenis Kelamin</th>
+                        <th>Nomor HP</th>
+                        <th>Alamat</th>
+                        <th>Status Pasien</th>
+                        <th>Mode Pembayaran</th>
+                        <th>Tujuan Kunjungan</th>
+                        <th>Tanggal Kunjungan</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelBody">
+                    <!-- Data otomatis masuk ke sini -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Array untuk menyimpan data pasien selama halaman dibuka
+    let databasePasien = [];
+
+    // Fungsi untuk menampilkan/menyembunyikan input "Mode Pembayaran Lainnya"
+    function toggleLainnya(show) {
+        const inputLainnya = document.getElementById('modePembayaranLainnyaTeks');
+        if (show) {
+            inputLainnya.style.display = 'inline-block';
+            inputLainnya.required = true;
+        } else {
+            inputLainnya.style.display = 'none';
+            inputLainnya.required = false;
+            inputLainnya.value = '';
+        }
+    }
+
+    // Menangani submit form
+    document.getElementById('patientForm').addEventListener('submit', function(e) {
+        e.preventDefault(); // Mencegah reload halaman
+
+        // Ambil nilai mode pembayaran
+        let modePembayaranTerpilih = document.querySelector('input[name="modePembayaran"]:checked').value;
+        if (modePembayaranTerpilih === "Lainnya") {
+            modePembayaranTerpilih = "Lainnya: " + document.getElementById('modePembayaranLainnyaTeks').value;
+        }
+
+        // Buat objek data pasien baru
+        const dataBaru = {
+            namaLengkap: document.getElementById('namaLengkap').value,
+            umur: document.getElementById('umur').value,
+            jenisKelamin: document.querySelector('input[name="jenisKelamin"]:checked').value,
+            nomorHP: document.getElementById('nomorHP').value,
+            alamat: document.getElementById('alamat').value,
+            statusPasien: document.querySelector('input[name="statusPasien"]:checked').value,
+            modePembayaran: modePembayaranTerpilih,
+            tujuanKunjungan: document.getElementById('tujuanKunjungan').value,
+            tanggalKunjungan: document.getElementById('tanggalKunjungan').value
+        };
+
+        // Masukkan ke array database
+        databasePasien.push(dataBaru);
+
+        // Perbarui tabel tampilan
+        tampilkanData();
+
+        // Reset form setelah berhasil simpan
+        document.getElementById('patientForm').reset();
+        toggleLainnya(false);
+        alert('Data pasien berhasil direkap!');
+    });
+
+    // Fungsi untuk merender data ke tabel HTML
+    function tampilkanData() {
+        const tbody = document.getElementById('tabelBody');
+        tbody.innerHTML = ''; // Kosongkan tabel dulu
+
+        databasePasien.forEach((pasien, index) => {
+            const row = `<tr>
+                <td>${index + 1}</td>
+                <td>${pasien.namaLengkap}</td>
+                <td>${pasien.umur} Tahun</td>
+                <td>${pasien.jenisKelamin}</td>
+                <td>${pasien.nomorHP}</td>
+                <td>${pasien.alamat}</td>
+                <td>${pasien.statusPasien}</td>
+                <td>${pasien.modePembayaran}</td>
+                <td>${pasien.tujuanKunjungan}</td>
+                <td>${pasien.tanggalKunjungan}</td>
+            </tr>`;
+            tbody.innerHTML += row;
+        });
+    }
+
+    // Fungsi untuk mengunduh tabel menjadi file Excel (.xlsx)
+    function unduhExcel() {
+        if(databasePasien.length === 0) {
+            alert('Belum ada data pasien yang diisi untuk diunduh.');
+            return;
+        }
+        
+        // Mengonversi tabel HTML ke format lembar kerja Excel
+        const tabel = document.getElementById('rekapTabel');
+        const workbook = XLSX.utils.table_to_book(tabel, {sheet: "Data Pasien"});
+        
+        // Memicu unduhan file
+        XLSX.writeFile(workbook, "Rekap_Data_Pasien.xlsx");
+    }
+</script>
+
+</body>
+</html>
